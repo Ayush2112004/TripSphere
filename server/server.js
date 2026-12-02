@@ -81,17 +81,18 @@ const isTesting = process.env.NODE_ENV === 'test' || process.argv.some((arg) => 
 let server;
 let isShuttingDown = false;
 
+
 const runWithTimeout = async (operation, timeoutMs, label) => {
   let timer;
+
   try {
     const opPromise = Promise.resolve().then(operation);
-    opPromise.catch(() => {});
+    opPromise.catch(() => { });
 
     const timeoutPromise = new Promise((_, reject) => {
       timer = setTimeout(() => {
         reject(new Error(`${label} timed out after ${timeoutMs}ms`));
       }, timeoutMs);
-      timer.unref?.();
     });
 
     await Promise.race([opPromise, timeoutPromise]);
