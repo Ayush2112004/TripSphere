@@ -1,7 +1,11 @@
 name: TripSphere-cd
 on:
   workflow_call:
-  
+      inputs:
+        image_tag:
+          required: true
+          type: string
+    
 jobs:
   deployment:
     runs-on: ubuntu-latest
@@ -11,7 +15,7 @@ jobs:
         uses: appleboy/ssh-action@v1.0.3
         env:
           GHCR_PAT: ${{ secrets.GHCR_PAT }}
-          IMAGE_TAG: ${{github.sha}}
+          IMAGE_TAG: ${{inputs.image_tag}}
         with:
           envs: GHCR_PAT, IMAGE_TAG
           host: ${{ secrets.VM_HOST }}
@@ -21,12 +25,13 @@ jobs:
             set -e
             : "${IMAGE_TAG:?IMAGE_TAG was not provided}"
             cd /home/azureuser/TripSphere
-            PREVIOUS_TAG=$(docker inspect backend-container \
+            PREVIOUS_TAG=$(sudo docker inspect backend-container \
             --format='{{.Config.Image}}' | awk -F: '{print $NF}')
 
             echo "Previous deployed version: $PREVIOUS_TAG"
-            git pull origin main
-            echo "$GHCR_PAT" | docker login ghcr.io -u Ayush2112004 --password-stdin
+            git fetch origin main
+            git checkout --detach "$IMAGE_TAG"
+            echo "$GHCR_PAT" | sudo docker login ghcr.io -u Ayush2112004 --password-stdin
             export IMAGE_TAG="$IMAGE_TAG"
             sudo -E docker compose pull
             sudo -E docker compose up -d
