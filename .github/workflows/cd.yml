@@ -10,7 +10,9 @@ jobs:
   deployment:
     runs-on: ubuntu-latest
     steps:
-
+      - name: Test Azure SSH connectivity
+        run: |
+          nc -vz -w 10 "${{ secrets.VM_HOST }}" 22
       - name: Connect to Virtual Machine
         uses: appleboy/ssh-action@v1.0.3
         env:
@@ -38,7 +40,7 @@ jobs:
             echo "Checking backend health..."
             HEALTHY=false
             for i in {1..15}; do
-              if docker compose exec -T backend curl -fsS http://localhost:5000/api/health; then
+              if sudo -E docker compose exec -T backend curl -fsS http://localhost:5000/api/health; then
                 echo "Backend is healthy!"
                 HEALTHY=true
                 break
