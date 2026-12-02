@@ -1,8 +1,5 @@
 import User from '../models/User.js';
-import jwt from 'jsonwebtoken';
 import { generateToken } from '../utils/generateToken.js';
-import { isDbConnected } from '../config/db.js';
-import { SAMPLE_USERS } from '../utils/sampleData.js';
 
 // @desc    Register a new user
 // @route   POST /api/auth/register
@@ -14,22 +11,6 @@ export const register = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: 'Please provide name, email, and password.',
-      });
-    }
-
-    if (!isDbConnected()) {
-      const secret = process.env.JWT_SECRET || 'tripsphere_dev_jwt_secret_2027';
-      const token = jwt.sign({ id: `usr-${Date.now()}`, demoRole: 'user' }, secret, { expiresIn: '30d' });
-      return res.status(201).json({
-        success: true,
-        token,
-        user: {
-          id: `usr-${Date.now()}`,
-          name,
-          email: email.toLowerCase(),
-          phone: phone || '',
-          role: 'user',
-        },
       });
     }
 
@@ -86,25 +67,6 @@ export const login = async (req, res, next) => {
       });
     }
 
-    if (!isDbConnected()) {
-      const isAdmin = email.toLowerCase().includes('admin');
-      const secret = process.env.JWT_SECRET || 'tripsphere_dev_jwt_secret_2027';
-      const user = isAdmin ? SAMPLE_USERS[0] : SAMPLE_USERS[1];
-      const token = jwt.sign({ id: user._id, demoRole: user.role }, secret, { expiresIn: '30d' });
-
-      return res.json({
-        success: true,
-        token,
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-          role: user.role,
-        },
-      });
-    }
-
     const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) {
       return res.status(401).json({
@@ -150,6 +112,9 @@ export const login = async (req, res, next) => {
 export const getMe = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id).select('-password');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
     res.json({
       success: true,
       user: {
@@ -204,6 +169,9 @@ export const changePassword = async (req, res, next) => {
     }
 
     const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
     const isMatch = await user.comparePassword(currentPassword);
     if (!isMatch) {
       return res.status(400).json({ success: false, message: 'Current password is incorrect' });
