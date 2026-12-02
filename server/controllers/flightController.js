@@ -1,19 +1,9 @@
 import Flight from '../models/Flight.js';
-import { isDbConnected } from '../config/db.js';
-import { SAMPLE_FLIGHTS } from '../utils/sampleData.js';
 
 // @desc    Get all flights with search, filter, and sorting
 // @route   GET /api/flights
 export const getFlights = async (req, res, next) => {
   try {
-    if (!isDbConnected()) {
-      return res.json({
-        success: true,
-        count: SAMPLE_FLIGHTS.length,
-        data: SAMPLE_FLIGHTS,
-      });
-    }
-
     const { from, to, departure, stops, travelClass, minPrice, maxPrice, airline, sort } = req.query;
 
     const query = {};
@@ -83,19 +73,13 @@ export const getFlights = async (req, res, next) => {
 // @route   GET /api/flights/:id
 export const getFlightById = async (req, res, next) => {
   try {
-    if (!isDbConnected()) {
-      const flight = SAMPLE_FLIGHTS.find((f) => f._id === req.params.id) || SAMPLE_FLIGHTS[0];
-      return res.json({ success: true, data: flight });
-    }
-
     const flight = await Flight.findById(req.params.id);
     if (!flight) {
       return res.status(404).json({ success: false, message: 'Flight not found' });
     }
     res.json({ success: true, data: flight });
   } catch (error) {
-    const flight = SAMPLE_FLIGHTS.find((f) => f._id === req.params.id) || SAMPLE_FLIGHTS[0];
-    res.json({ success: true, data: flight });
+    next(error);
   }
 };
 
@@ -103,14 +87,10 @@ export const getFlightById = async (req, res, next) => {
 // @route   GET /api/flights/featured
 export const getFeaturedFlights = async (req, res, next) => {
   try {
-    if (!isDbConnected()) {
-      return res.json({ success: true, data: SAMPLE_FLIGHTS.slice(0, 3) });
-    }
-
     const featured = await Flight.find({ isFeatured: true }).limit(3);
     res.json({ success: true, data: featured });
   } catch (error) {
-    res.json({ success: true, data: SAMPLE_FLIGHTS.slice(0, 3) });
+    next(error);
   }
 };
 

@@ -7,28 +7,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
 
-      - name: Connect to EC2
-        uses: appleboy/ssh-action@v1 
+      - name: Connect to Virtual Machine
+        uses: appleboy/ssh-action@v1.0.3
         env:
           GHCR_PAT: ${{ secrets.GHCR_PAT }}
           IMAGE_TAG: ${{github.sha}}
         with:
           envs: GHCR_PAT, IMAGE_TAG
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_SSH_KEY }}
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USERNAME }}
+          key: ${{ secrets.VM_SSH_KEY }}
           script: |
             set -e
             : "${IMAGE_TAG:?IMAGE_TAG was not provided}"
-            cd /home/ubuntu/TripSphere
+            cd /home/azureuser/TripSphere
             PREVIOUS_TAG=$(docker inspect backend-container \
             --format='{{.Config.Image}}' | awk -F: '{print $NF}')
 
             echo "Previous deployed version: $PREVIOUS_TAG"
             git pull origin main
             echo "$GHCR_PAT" | docker login ghcr.io -u Ayush2112004 --password-stdin
-            docker compose pull
-            docker compose up -d
+            export IMAGE_TAG="$IMAGE_TAG"
+            sudo -E docker compose pull
+            sudo -E docker compose up -d
             echo "Checking backend health..."
             HEALTHY=false
             for i in {1..15}; do
@@ -51,13 +52,13 @@ jobs:
 
               echo "Rolling Back to previous Image"
               export IMAGE_TAG="$PREVIOUS_TAG"
-              docker compose pull
-              docker compose up -d
+              sudo -E docker compose pull
+              sudo -E docker compose up -d
               echo "Rollback completed"
-              docker compose ps
+              sudo -E docker compose ps
               exit 1
             fi
-            docker compose ps
+            sudo -E docker compose ps
 
 
 

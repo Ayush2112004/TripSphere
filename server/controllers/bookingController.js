@@ -3,8 +3,6 @@ import Flight from '../models/Flight.js';
 import Hotel from '../models/Hotel.js';
 import Room from '../models/Room.js';
 import HolidayPackage from '../models/HolidayPackage.js';
-import { isDbConnected } from '../config/db.js';
-import { SAMPLE_BOOKINGS, SAMPLE_FLIGHTS, SAMPLE_HOTELS, SAMPLE_PACKAGES } from '../utils/sampleData.js';
 
 // Helper to generate reference code
 const generateBookingRef = (type) => {
@@ -159,14 +157,6 @@ export const createBooking = async (req, res, next) => {
 // @route   GET /api/bookings/my-trips
 export const getMyTrips = async (req, res, next) => {
   try {
-    if (!isDbConnected()) {
-      return res.json({
-        success: true,
-        count: SAMPLE_BOOKINGS.length,
-        data: SAMPLE_BOOKINGS,
-      });
-    }
-
     const bookings = await Booking.find({ user: req.user._id })
       .populate('flight')
       .populate('hotel')
@@ -179,11 +169,7 @@ export const getMyTrips = async (req, res, next) => {
       data: bookings,
     });
   } catch (error) {
-    res.json({
-      success: true,
-      count: SAMPLE_BOOKINGS.length,
-      data: SAMPLE_BOOKINGS,
-    });
+    next(error);
   }
 };
 
@@ -191,11 +177,6 @@ export const getMyTrips = async (req, res, next) => {
 // @route   GET /api/bookings/:id
 export const getBookingById = async (req, res, next) => {
   try {
-    if (!isDbConnected()) {
-      const b = SAMPLE_BOOKINGS.find((item) => item._id === req.params.id) || SAMPLE_BOOKINGS[0];
-      return res.json({ success: true, data: b });
-    }
-
     const booking = await Booking.findById(req.params.id)
       .populate('flight')
       .populate('hotel')
@@ -212,8 +193,7 @@ export const getBookingById = async (req, res, next) => {
 
     res.json({ success: true, data: booking });
   } catch (error) {
-    const b = SAMPLE_BOOKINGS.find((item) => item._id === req.params.id) || SAMPLE_BOOKINGS[0];
-    res.json({ success: true, data: b });
+    next(error);
   }
 };
 
@@ -221,14 +201,6 @@ export const getBookingById = async (req, res, next) => {
 // @route   PUT /api/bookings/:id/cancel
 export const cancelBooking = async (req, res, next) => {
   try {
-    if (!isDbConnected()) {
-      return res.json({
-        success: true,
-        message: 'Booking successfully cancelled and processed for refund.',
-        data: { _id: req.params.id, status: 'cancelled', paymentStatus: 'refunded' },
-      });
-    }
-
     const booking = await Booking.findById(req.params.id);
 
     if (!booking) {

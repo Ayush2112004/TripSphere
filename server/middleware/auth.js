@@ -20,49 +20,30 @@ export const protect = async (req, res, next) => {
     });
   }
 
+  let decoded;
   try {
     const secret = process.env.JWT_SECRET || 'tripsphere_dev_jwt_secret_2027';
-    const decoded = jwt.verify(token, secret);
-
-    if (decoded.demoRole) {
-      req.user = {
-        _id: decoded.id,
-        id: decoded.id,
-        name: decoded.demoRole === 'admin' ? 'TripSphere Admin' : 'Claire Bennett',
-        email: decoded.demoRole === 'admin' ? 'admin@tripsphere.travel' : 'traveler@tripsphere.travel',
-        role: decoded.demoRole,
-      };
-      return next();
-    }
-
-    try {
-      req.user = await User.findById(decoded.id).select('-password');
-    } catch {
-      req.user = {
-        _id: decoded.id,
-        id: decoded.id,
-        name: 'Claire Bennett',
-        email: 'traveler@tripsphere.travel',
-        role: 'user',
-      };
-    }
-
-    if (!req.user) {
-      req.user = {
-        _id: decoded.id,
-        id: decoded.id,
-        name: 'Claire Bennett',
-        email: 'traveler@tripsphere.travel',
-        role: 'user',
-      };
-    }
-
-    next();
-  } catch (error) {
+    decoded = jwt.verify(token, secret);
+  } catch {
     return res.status(401).json({
       success: false,
       message: 'Invalid or expired authentication token. Please log in again.',
     });
+  }
+
+  try {
+    const user = await User.findById(decoded.id).select('-password');
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'User belonging to this token no longer exists. Please log in again.',
+      });
+    }
+
+    req.user = user;
+    next();
+  } catch (error) {
+    next(error);
   }
 };
 
@@ -76,4 +57,3 @@ export const adminOnly = (req, res, next) => {
     });
   }
 };
-

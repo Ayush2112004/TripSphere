@@ -1,20 +1,10 @@
 import Hotel from '../models/Hotel.js';
 import Room from '../models/Room.js';
-import { isDbConnected } from '../config/db.js';
-import { SAMPLE_HOTELS } from '../utils/sampleData.js';
 
 // @desc    Get hotels with search, filter, and sorting
 // @route   GET /api/hotels
 export const getHotels = async (req, res, next) => {
   try {
-    if (!isDbConnected()) {
-      return res.json({
-        success: true,
-        count: SAMPLE_HOTELS.length,
-        data: SAMPLE_HOTELS,
-      });
-    }
-
     const { destination, minPrice, maxPrice, rating, sort } = req.query;
 
     const query = {};
@@ -63,11 +53,6 @@ export const getHotels = async (req, res, next) => {
 // @route   GET /api/hotels/:id
 export const getHotelById = async (req, res, next) => {
   try {
-    if (!isDbConnected()) {
-      const hotel = SAMPLE_HOTELS.find((h) => h._id === req.params.id) || SAMPLE_HOTELS[0];
-      return res.json({ success: true, data: hotel });
-    }
-
     const hotel = await Hotel.findById(req.params.id);
     if (!hotel) {
       return res.status(404).json({ success: false, message: 'Hotel not found' });
@@ -83,8 +68,7 @@ export const getHotelById = async (req, res, next) => {
       },
     });
   } catch (error) {
-    const hotel = SAMPLE_HOTELS.find((h) => h._id === req.params.id) || SAMPLE_HOTELS[0];
-    res.json({ success: true, data: hotel });
+    next(error);
   }
 };
 
@@ -92,14 +76,10 @@ export const getHotelById = async (req, res, next) => {
 // @route   GET /api/hotels/featured
 export const getFeaturedHotels = async (req, res, next) => {
   try {
-    if (!isDbConnected()) {
-      return res.json({ success: true, data: SAMPLE_HOTELS.slice(0, 3) });
-    }
-
     const featured = await Hotel.find({ isFeatured: true }).limit(3);
     res.json({ success: true, data: featured });
   } catch (error) {
-    res.json({ success: true, data: SAMPLE_HOTELS.slice(0, 3) });
+    next(error);
   }
 };
 

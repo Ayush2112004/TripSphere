@@ -68,6 +68,10 @@ export const confirmPayment = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Booking not found' });
     }
 
+    if (booking.user.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Unauthorized' });
+    }
+
     const payment = await Payment.create({
       booking: booking._id,
       user: req.user._id,
