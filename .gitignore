@@ -1,23 +1,26 @@
+# ==========================================
 # Dependencies
+# ==========================================
 node_modules/
 client/node_modules/
 server/node_modules/
 .pnp
 .pnp.js
 
-# Production & Build outputs
+# ==========================================
+# Production & Build Outputs
+# ==========================================
 dist/
 dist-ssr/
 client/dist/
 build/
 out/
 
-# Environment variables & secrets
+# ==========================================
+# Environment Variables & Secrets
+# ==========================================
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
 client/.env
 server/.env
 *.env.vault
@@ -27,7 +30,57 @@ server/.env
 !client/.env.example
 !server/.env.example
 
+# ==========================================
+# SSH Keys & Private Credentials
+# ==========================================
+trips_key.pem
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ==========================================
+# Terraform
+# ==========================================
+
+# Local Terraform working directories
+**/.terraform/*
+
+# Terraform state files and backups
+*.tfstate
+*.tfstate.*
+
+# Terraform variable values
+*.tfvars
+*.tfvars.json
+
+# Keep example variable templates
+!terraform.tfvars.example
+
+# Terraform crash logs
+crash.log
+crash.*.log
+
+# Terraform execution plans
+*.tfplan
+tfplan
+
+# Local override configurations
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Terraform CLI configuration
+.terraformrc
+terraform.rc
+
+# Keep Terraform provider dependency lock file
+!.terraform.lock.hcl
+
+# ==========================================
 # Logs & Debug
+# ==========================================
 logs
 *.log
 npm-debug.log*
@@ -36,11 +89,15 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Test coverage & diagnostics
+# ==========================================
+# Test Coverage & Diagnostics
+# ==========================================
 coverage/
 .nyc_output/
 
-# Editor & IDE configurations
+# ==========================================
+# Editor & IDE Configurations
+# ==========================================
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
@@ -51,7 +108,9 @@ coverage/
 *.sln
 *.sw?
 
-# OS generated files
+# ==========================================
+# OS Generated Files
+# ==========================================
 .DS_Store
 .DS_Store?
 ._*
@@ -61,11 +120,12 @@ ehthumbs.db
 Thumbs.db
 [Dd]esktop.ini
 
-# Temporary files & caches
+# ==========================================
+# Temporary Files & Caches
+# ==========================================
 .eslintcache
 .stylelintcache
 .parcel-cache
 .cache/
 tmp/
 temp/
-
