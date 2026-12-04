@@ -1,0 +1,40 @@
+name: TripSphere-Terraform
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  azure-authentication:
+    name: Test Azure OIDC
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Verify Azure Authentication
+        run: az account show -o table
+
+      - name: Verify Resource Group Access
+        run: |
+          az group show \
+            --name rg-tripsphere-dev \
+            --output table
+
+      - name: Verify Remote State Access
+        run: |
+          az storage blob exists \
+            --account-name tripsphere \
+            --container-name terraform-state \
+            --name terraform.tfstate \
+            --auth-mode login \
+            --output json
