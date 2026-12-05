@@ -2,17 +2,24 @@ name: TripSphere-Terraform
 
 on:
   workflow_dispatch:
-
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'terraform/**'
+      - '.github/workflows/terraform.yml'
 permissions:
   contents: read
-  id-token: write
+
 
 jobs:
   azure-authentication:
     name: Test Azure OIDC
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Azure Login
         uses: azure/login@v2
@@ -38,3 +45,29 @@ jobs:
             --name terraform.tfstate \
             --auth-mode login \
             --output json
+  
+  terraform_validation:
+    name: Terraform Validation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+        
+      - name: Check formatting
+        run: terraform fmt -check -recursive
+
+      - name: Initialise terraform
+        run: terraform init -backend=false
+
+      - name: Validation
+        run: terraform validate
+
