@@ -9,7 +9,7 @@ locals {
 
     ssh = {
       name     = "default-allow-ssh"
-      port     = 22
+      port     = "22"
       priority = 1000
       source   = var.ssh_source_address
     }
