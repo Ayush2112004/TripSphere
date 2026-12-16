@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT-0
+---
+# defaults file for roles/common
+
+common_packages:
+  - zip
+  - unzip
+  - git
+  - curl
+  - gnupg
+  - ca-certificates

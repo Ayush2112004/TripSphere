@@ -1,0 +1,42 @@
+name: Tripsphere - Ansible
+on:
+    pull_request:
+        branches:
+            - main
+    workflow_dispatch:
+permissions:
+    contents: read
+jobs:
+    ansible-validation:
+        name: Ansible Validation
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: ansible
+        steps:
+            - name: Checkout Repo
+              uses: actions/checkout@v4
+
+            - name:  Setup Python
+              uses: actions/setup-python@v5
+              with:
+                 python-version: '3.12'
+            
+            - name: Install Dependencies
+              run: python -m pip install -r requirements.txt
+
+            - name: Yaml Lint validation
+              run: yamllint .
+
+            - name: Ansible syntax Check
+              run: ansible-playbook site.yml --syntax-check
+
+            - name: Ansible lint validation
+              run: ansible-lint site.yml
+
+
+
+
+
+
+

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT-0
+---
+# tasks file for roles/nginx
+
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+
+- name: Generate config
+  ansible.builtin.template:
+    src: tripsphere.conf.j2
+    dest: /etc/nginx/sites-available/tripsphere.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload Nginx
+
+- name: Enable via symbolic link
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/tripsphere.conf
+    dest: /etc/nginx/sites-enabled/tripsphere.conf
+    state: link
+  notify: Reload Nginx
+
+- name: Remove default site symlink
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload Nginx
+
+- name: Validate config
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Start and enable nginx
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
