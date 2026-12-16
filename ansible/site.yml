@@ -1,0 +1,8 @@
+---
+- name: Configure Infrastructure
+  hosts: webservers
+  become: true
+  roles:
+    - common
+    - docker
+    - nginx
