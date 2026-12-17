@@ -5,7 +5,9 @@ on:
         image_tag:
           required: true
           type: string
-    
+concurrency:
+  group: tripsphere-production
+  cancel-in-progress: false
 jobs:
   deployment:
     runs-on: ubuntu-latest
@@ -27,43 +29,36 @@ jobs:
             set -e
             : "${IMAGE_TAG:?IMAGE_TAG was not provided}"
             cd /home/azureuser/TripSphere
-            PREVIOUS_TAG=$(sudo docker inspect backend-container \
-            --format='{{.Config.Image}}' | awk -F: '{print $NF}')
+            PREVIOUS_TAG=""
+
+            if sudo docker container inspect backend-container >/dev/null 2>&1; then
+                PREVIOUS_TAG=$(sudo docker inspect backend-container \
+                    --format='{{.Config.Image}}' | awk -F: '{print $NF}')
+            fi
 
             echo "Previous deployed version: $PREVIOUS_TAG"
             git fetch origin main
             git checkout --detach "$IMAGE_TAG"
             echo "$GHCR_PAT" | sudo docker login ghcr.io -u Ayush2112004 --password-stdin
             export IMAGE_TAG="$IMAGE_TAG"
-            sudo -E docker compose pull
-            sudo -E docker compose up -d
-            echo "Checking backend health..."
-            HEALTHY=false
-            for i in {1..15}; do
-              if sudo -E docker compose exec -T backend curl -fsS http://localhost:5000/api/health; then
-                echo "Backend is healthy!"
-                HEALTHY=true
-                break
-              fi
-              echo "Waiting for backend..."
-              sleep 2
-            done
-            if [ "$HEALTHY" = false ]; then
-              echo "Backend Check Failed"
-
-              if [ -z "$PREVIOUS_TAG" ]; then
-                echo "ERROR: No previous deployed version found. Cannot rollback."
-                echo "Deployment failed!"
+            if sudo -E docker compose pull && \
+              sudo -E docker compose up -d --wait --wait-timeout 120; then
+                echo "Deployment successful"
+            else
+                echo "Deployment failed. Initiating rollback..."
+                if [ -z "$PREVIOUS_TAG" ]; then
+                  echo "ERROR: No previous deployed version found. Cannot rollback."
+                  echo "Deployment failed!"
+                  exit 1
+                fi
+                echo "Rolling Back to previous Image"
+                git checkout --detach "$PREVIOUS_TAG"
+                export IMAGE_TAG="$PREVIOUS_TAG"
+                sudo -E docker compose pull
+                sudo -E docker compose up -d --wait --wait-timeout 120
+                echo "Rollback completed"
+                sudo -E docker compose ps
                 exit 1
-              fi
-
-              echo "Rolling Back to previous Image"
-              export IMAGE_TAG="$PREVIOUS_TAG"
-              sudo -E docker compose pull
-              sudo -E docker compose up -d
-              echo "Rollback completed"
-              sudo -E docker compose ps
-              exit 1
             fi
             sudo -E docker compose ps
 

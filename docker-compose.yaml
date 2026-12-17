@@ -6,10 +6,39 @@ services:
       - ./server/.env
     expose:
       - "5000"
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 1g
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:5000/api/health" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
   frontend:
     image: ghcr.io/ayush2112004/tripsphere-frontend:${IMAGE_TAG:?IMAGE_TAG is required}
     container_name: frontend-container
     ports:
-      - "80:80"
+      - "127.0.0.1:8080:80"
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 1g
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://127.0.0.1:80/" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
