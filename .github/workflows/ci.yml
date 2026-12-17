@@ -118,7 +118,7 @@ jobs:
 
   build-image:
     name: Build and publish Docker images
-    if: github.event_name == 'push' && vars.ENABLE_APP_DEPLOYMENT == 'true'
+    if: github.event_name == 'push'
     needs: [frontend, backend]
     runs-on: ubuntu-latest
 
@@ -159,7 +159,8 @@ jobs:
             ghcr.io/ayush2112004/tripsphere-frontend:${{ github.sha }}
 
   deploy:
-    name: Deploy to Azure
+    name: Deploy to Azure'
+    if: github.event_name == 'push' && vars.ENABLE_APP_DEPLOYMENT == 'true'
     needs: [build-image]
     uses: ./.github/workflows/cd.yml
     with:
