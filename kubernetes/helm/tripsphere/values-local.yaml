@@ -1,0 +1,6 @@
+ingress:
+  host: tripsphere-helm.localhost
+
+config:
+  data:
+    CLIENT_URL: "http://tripsphere-helm.localhost:8080"

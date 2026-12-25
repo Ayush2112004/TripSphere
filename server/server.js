@@ -52,7 +52,13 @@ app.get('/api/health', (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
-
+app.get('/api/live', (req, res) => {
+  res.status(200).json({
+    status: 'OK',
+    service: 'TripSphere REST API',
+    timestamp: new Date().toISOString(),
+  });
+});
 // Reject API traffic if the database connection is not active
 app.use('/api', (req, res, next) => {
   if (!isDbConnected()) {

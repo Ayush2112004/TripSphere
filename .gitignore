@@ -128,4 +128,7 @@ Thumbs.db
 .parcel-cache
 .cache/
 tmp/
-temp/
+temp//kubernetes/backend-secrets.env
+
+# Kubernetes secrets
+/kubernetes/backend-secrets.env

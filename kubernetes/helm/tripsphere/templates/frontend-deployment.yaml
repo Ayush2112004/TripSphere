@@ -1,0 +1,44 @@
+kind: Deployment
+apiVersion: apps/v1
+metadata:
+  name: frontend
+  namespace: {{.Release.Namespace}}
+spec:
+  replicas: {{.Values.frontend.replicas}}
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: "{{.Values.frontend.image.repository}}:{{.Values.frontend.image.tag}}"
+          ports:
+            - containerPort: {{.Values.frontend.containerPort}}
+          livenessProbe:
+            httpGet:
+              path: /
+              port: {{ .Values.frontend.containerPort }}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: {{ .Values.frontend.containerPort }}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: {{.Values.frontend.resources.requests.cpu}}
+              memory:  {{.Values.frontend.resources.requests.memory}}
+            limits:
+              cpu:  {{.Values.frontend.resources.limits.cpu}}
+              memory: {{.Values.frontend.resources.limits.memory}}
+

@@ -1,0 +1,52 @@
+backend:
+  replicas: 2
+  image:
+    repository: tripsphere-backend
+    tag:  probe-v1
+    pullPolicy: IfNotPresent
+  containerPort: 5000
+  service:
+    type: ClusterIP
+    port: 5000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 400m
+      memory: 512Mi
+
+frontend:
+  replicas: 2
+  image:
+    repository: ghcr.io/ayush2112004/tripsphere-frontend
+    tag: ccc3f257bfe57d71c61ebd06934a06faacc9211e
+    pullPolicy: IfNotPresent
+  containerPort: 80
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+config:
+  data:
+    PORT: "5000"
+    CLIENT_URL: "http://localhost:8080"
+    NODE_ENV: "production"
+ingress:
+  enabled: true
+  className: traefik
+  host: tripsphere.localhost
+  path: "/"
+  pathType: Prefix
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+existingSecret: tripsphere-secrets
