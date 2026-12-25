@@ -1,0 +1,14 @@
+kind: Service
+apiVersion: v1
+metadata:
+  name: frontend
+  namespace: {{.Release.Namespace}}
+spec:
+  type: {{.Values.frontend.service.type}}
+  selector:
+    app: frontend
+  ports:
+    - port: {{.Values.frontend.service.port}}
+      targetPort: {{.Values.frontend.service.port}}
+      protocol: TCP
+

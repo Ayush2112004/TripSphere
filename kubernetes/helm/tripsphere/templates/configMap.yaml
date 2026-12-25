@@ -1,0 +1,7 @@
+kind: ConfigMap
+apiVersion: v1
+metadata:
+  name: tripsphere-config
+  namespace: {{.Release.Namespace}}
+data:
+  {{- toYaml .Values.config.data | nindent 2 }}

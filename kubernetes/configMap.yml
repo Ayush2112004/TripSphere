@@ -1,0 +1,10 @@
+kind: ConfigMap
+apiVersion: v1
+metadata:
+  name: tripsphere-config
+  namespace: tripsphere
+data:
+  PORT: "5000"
+  CLIENT_URL: "http://localhost:8080"
+  NODE_ENV: "production"
+
