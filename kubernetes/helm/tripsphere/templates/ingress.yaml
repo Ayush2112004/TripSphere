@@ -3,7 +3,12 @@ kind: Ingress
 apiVersion: networking.k8s.io/v1
 metadata:
   name: tripsphere-ingress
-  namespace: {{.Release.Namespace}}
+  namespace: {{ .Release.Namespace }}
+  {{- if .Values.ingress.tls.enabled }}
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: "{{ .Release.Namespace }}-redirect-https@kubernetescrd"
+  {{- end }}
 spec:
   ingressClassName: {{.Values.ingress.className}}
   rules:

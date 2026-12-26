@@ -44,6 +44,9 @@ ingress:
   host: tripsphere.localhost
   path: "/"
   pathType: Prefix
+  tls:
+    enabled: false
+    secretName: ""
 autoscaling:
   enabled: true
   minReplicas: 2

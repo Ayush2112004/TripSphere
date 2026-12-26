@@ -115,11 +115,33 @@ jobs:
           echo "Backend failed to become healthy."
           cat backend.log
           exit 1
+    helm-validation:
+      name: Helm Validation
+      runs-on: ubuntu-latest
 
+      steps:
+        - name: Checkout repository
+          uses: actions/checkout@v4
+
+        - name: Setup Helm
+          uses: azure/setup-helm@v4
+          with:
+          version: 'v4.3.3'
+
+        - name: Lint Helm chart
+          working-directory: kubernetes/helm/tripsphere
+          run: helm lint . -f values-prod.yml
+
+        - name: Validate Helm template rendering
+          working-directory: kubernetes/helm/tripsphere
+          run: |
+            helm template tripsphere . \
+            --namespace tripsphere \
+            -f values-prod.yml
   build-image:
     name: Build and publish Docker images
     if: github.event_name == 'push'
-    needs: [frontend, backend]
+    needs: [frontend, backend, helm-validation]
     runs-on: ubuntu-latest
 
     permissions:
@@ -159,7 +181,7 @@ jobs:
             ghcr.io/ayush2112004/tripsphere-frontend:${{ github.sha }}
 
   deploy:
-    name: Deploy to Azure'
+    name: Deploy to Azure k3s
     if: github.event_name == 'push' && vars.ENABLE_APP_DEPLOYMENT == 'true'
     needs: [build-image]
     uses: ./.github/workflows/cd.yml

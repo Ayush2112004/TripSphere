@@ -18,50 +18,38 @@ jobs:
       - name: Connect to Virtual Machine
         uses: appleboy/ssh-action@v1.0.3
         env:
-          GHCR_PAT: ${{ secrets.GHCR_PAT }}
           IMAGE_TAG: ${{inputs.image_tag}}
         with:
-          envs: GHCR_PAT, IMAGE_TAG
+          envs: IMAGE_TAG
           host: ${{ secrets.VM_HOST }}
           username: ${{ secrets.VM_USERNAME }}
           key: ${{ secrets.VM_SSH_KEY }}
           script: |
-            set -e
+            set -euo pipefail
             : "${IMAGE_TAG:?IMAGE_TAG was not provided}"
+
             cd /home/azureuser/TripSphere
-            PREVIOUS_TAG=""
 
-            if sudo docker container inspect backend-container >/dev/null 2>&1; then
-                PREVIOUS_TAG=$(sudo docker inspect backend-container \
-                    --format='{{.Config.Image}}' | awk -F: '{print $NF}')
-            fi
-
-            echo "Previous deployed version: $PREVIOUS_TAG"
             git fetch origin main
             git checkout --detach "$IMAGE_TAG"
-            echo "$GHCR_PAT" | sudo docker login ghcr.io -u Ayush2112004 --password-stdin
-            export IMAGE_TAG="$IMAGE_TAG"
-            if sudo -E docker compose pull && \
-              sudo -E docker compose up -d --wait --wait-timeout 120; then
-                echo "Deployment successful"
-            else
-                echo "Deployment failed. Initiating rollback..."
-                if [ -z "$PREVIOUS_TAG" ]; then
-                  echo "ERROR: No previous deployed version found. Cannot rollback."
-                  echo "Deployment failed!"
-                  exit 1
-                fi
-                echo "Rolling Back to previous Image"
-                git checkout --detach "$PREVIOUS_TAG"
-                export IMAGE_TAG="$PREVIOUS_TAG"
-                sudo -E docker compose pull
-                sudo -E docker compose up -d --wait --wait-timeout 120
-                echo "Rollback completed"
-                sudo -E docker compose ps
-                exit 1
-            fi
-            sudo -E docker compose ps
+
+            sudo helm upgrade --install tripsphere \
+            kubernetes/helm/tripsphere \
+              --namespace tripsphere \
+              --kubeconfig /etc/rancher/k3s/k3s.yaml \
+              -f kubernetes/helm/tripsphere/values-prod.yml \
+              --set-string backend.image.tag="$IMAGE_TAG" \
+              --set-string frontend.image.tag="$IMAGE_TAG" \
+              --rollback-on-failure \
+              --wait \
+              --timeout 5m
+
+            sudo kubectl get pods -n tripsphere
+
+            curl -fsS --retry 5 --retry-delay 5 \
+            https://tripsphere.malaysiawest.cloudapp.azure.com/api/health
+
+            echo "Deployment successful"
 
 
 
-    
