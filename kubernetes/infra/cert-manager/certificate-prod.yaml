@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: tripsphere-prod
+  namespace: tripsphere
+spec:
+  secretName: tripsphere-prod-tls
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - tripsphere.malaysiawest.cloudapp.azure.com

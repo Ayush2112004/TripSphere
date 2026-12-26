@@ -7,6 +7,7 @@ resource "azurerm_public_ip" "tripsphere_ip_v2" {
   sku_tier            = "Regional"
   ip_version          = "IPv4"
   zones               = ["1", "2", "3"]
+  domain_name_label   = "tripsphere"
 
   tags = local.common_tags
 }

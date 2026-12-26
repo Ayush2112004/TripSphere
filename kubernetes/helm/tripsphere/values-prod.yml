@@ -1,0 +1,19 @@
+backend:
+  image:
+    repository: ghcr.io/ayush2112004/tripsphere-backend
+    tag: 21c039124e8d18d608029b42ed09c6459e0dd647
+frontend:
+  image:
+    repository: ghcr.io/ayush2112004/tripsphere-frontend
+    tag: 21c039124e8d18d608029b42ed09c6459e0dd647
+
+config:
+  data:
+    CLIENT_URL: "https://tripsphere.malaysiawest.cloudapp.azure.com"
+    NODE_ENV: "production"
+
+ingress:
+  host: tripsphere.malaysiawest.cloudapp.azure.com
+  tls:
+    enabled: true
+    secretName: tripsphere-prod-tls
