@@ -10,7 +10,10 @@ import Newsletter from '../components/home/Newsletter';
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col min-h-screen bg-light-surface">
+    <div
+      className="flex flex-col min-h-screen bg-light-surface"
+      data-deployment="cicd-demo-v1"
+    >
       {/* Hero section with integrated glass navigation & search */}
       <HeroSection />
 
