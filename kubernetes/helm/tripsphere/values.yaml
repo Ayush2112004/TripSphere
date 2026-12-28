@@ -22,7 +22,7 @@ frontend:
     repository: ghcr.io/ayush2112004/tripsphere-frontend
     tag: ccc3f257bfe57d71c61ebd06934a06faacc9211e
     pullPolicy: IfNotPresent
-  containerPort: 80
+  containerPort: 8080
   service:
     type: ClusterIP
     port: 80

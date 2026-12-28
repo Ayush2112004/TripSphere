@@ -1,3 +1,4 @@
+
 kind: Deployment
 apiVersion: apps/v1
 metadata:
@@ -15,12 +16,24 @@ spec:
       labels:
         app: backend
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: backend
           image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
-          imagePullPolicy: {{.Values.backend.image.pullPolicy}}
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           ports:
-            - containerPort: {{.Values.backend.containerPort}}
+            - containerPort: {{ .Values.backend.containerPort }}
           envFrom:
             - configMapRef:
                 name: tripsphere-config
@@ -29,7 +42,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /api/live
-              port: {{.Values.backend.service.port}}
+              port: {{ .Values.backend.service.port }}
             initialDelaySeconds: 15
             periodSeconds: 10
             timeoutSeconds: 3
@@ -37,16 +50,16 @@ spec:
           readinessProbe:
             httpGet:
               path: /api/health
-              port: 5000
+              port: {{ .Values.backend.service.port }}
             initialDelaySeconds: 5
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 3
           resources:
             requests:
-              cpu: {{.Values.backend.resources.requests.cpu}}
-              memory: {{.Values.backend.resources.requests.memory}}
+              cpu: {{ .Values.backend.resources.requests.cpu }}
+              memory: {{ .Values.backend.resources.requests.memory }}
             limits:
-              cpu: {{.Values.backend.resources.limits.cpu}}
-              memory: {{.Values.backend.resources.limits.memory}}
+              cpu: {{ .Values.backend.resources.limits.cpu }}
+              memory: {{ .Values.backend.resources.limits.memory }}
 
