@@ -4,5 +4,7 @@
   become: true
   roles:
     - common
-    - docker
-    - nginx
+    - role: docker
+      when: deployment_mode == "compose"
+    - role: nginx
+      when: deployment_mode == "compose"
