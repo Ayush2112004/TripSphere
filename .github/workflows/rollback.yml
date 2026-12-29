@@ -1,37 +1,53 @@
 name: TripSphere-Rollback
 
 on:
-    workflow_dispatch:
-        inputs:
-            image_tag:
-                description: 'Enter the commit SHA to rollback to:'
-                required: true
-                type: string
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: "Enter the Helm revision to roll back to"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tripsphere-production
+  cancel-in-progress: false
 
 jobs:
-    rollback:
-        runs-on: ubuntu-latest
-        steps:
-            - name: Connect to EC2
-              uses : appleboy/ssh-action@v1
-              env:
-                IMAGE_TAG: ${{inputs.image_tag}}
-                GHCR_PAT: ${{secrets.GHCR_PAT}}
-              with:
-                envs: IMAGE_TAG, GHCR_PAT
-                host: ${{secrets.EC2_HOST}}
-                username: ${{secrets.EC2_USERNAME}}
-                key: ${{secrets.EC2_SSH_KEY}}
-                script: |
-                    set -e
-                    : "${IMAGE_TAG:?IMAGE_TAG was not provided}"                    
-                    if [[ ! "$IMAGE_TAG" =~ ^[a-fA-F0-9]{40}$ ]]; then
-                        echo "Invalid image tag. Expected a 40-character commit SHA."
-                        exit 1
-                    fi
-                    cd /home/ubuntu/TripSphere
+  rollback:
+    runs-on: ubuntu-latest
 
-                    echo "$GHCR_PAT" | docker login ghcr.io -u Ayush2112004 --password-stdin
-                    docker compose pull
-                    docker compose up -d
-                    docker compose ps
+    steps:
+      - name: Rollback TripSphere on Azure K3s
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          REVISION: ${{ inputs.revision }}
+        with:
+          envs: REVISION
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USERNAME }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          script: |
+            set -euo pipefail
+
+            : "${REVISION:?Revision was not provided}"
+
+            if [[ ! "$REVISION" =~ ^[1-9][0-9]*$ ]]; then
+              echo "Invalid Helm revision."
+              exit 1
+            fi
+
+            sudo helm rollback tripsphere "$REVISION" \
+              --namespace tripsphere \
+              --kubeconfig /etc/rancher/k3s/k3s.yaml \
+              --wait \
+              --timeout 5m
+
+            sudo kubectl get pods -n tripsphere
+
+            curl -fsS --retry 5 --retry-delay 5 \
+              https://tripsphere.malaysiawest.cloudapp.azure.com/api/health
+
+            echo "Rollback successful"
