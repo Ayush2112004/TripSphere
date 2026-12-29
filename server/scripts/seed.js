@@ -16,26 +16,30 @@ const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/tripsphere
 
 export const seedData = async () => {
   try {
+    if (!process.env.SEED_ADMIN_PASSWORD ||
+      !process.env.SEED_USER_PASSWORD) {
+      throw new Error('Seed passwords are required.');
+    }
     await mongoose.connect(MONGO_URI);
-    console.log('[Seed] Connected to MongoDB. Clearing existing collections...');
+    console.log('[Seed] Connected to MongoDB.');
+    if (mongoose.connection.name !== 'tripsphere_prod') {
+      throw new Error('Unexpected database. Seeding aborted.');
+    }
 
-    await Promise.all([
-      User.deleteMany({}),
-      Flight.deleteMany({}),
-      Hotel.deleteMany({}),
-      Room.deleteMany({}),
-      HolidayPackage.deleteMany({}),
-      Booking.deleteMany({}),
-      Payment.deleteMany({}),
-      Review.deleteMany({}),
-      NewsletterSubscriber.deleteMany({}),
-    ]);
+    for (const model of [
+      User, Flight, Hotel, Room, HolidayPackage,
+      Booking, Payment, Review, NewsletterSubscriber
+    ]) {
+      if (await model.exists({})) {
+        throw new Error('Database is not empty. Seeding aborted.');
+      }
+    }
 
     console.log('[Seed] Seeding Users...');
     const adminUser = await User.create({
       name: 'TripSphere Admin',
       email: 'admin@tripsphere.travel',
-      password: 'adminpassword123',
+      password: process.env.SEED_ADMIN_PASSWORD,
       phone: '+1 (800) 555-0199',
       role: 'admin',
     });
@@ -43,7 +47,7 @@ export const seedData = async () => {
     const demoUser = await User.create({
       name: 'Claire Bennett',
       email: 'traveler@tripsphere.travel',
-      password: 'travelerpassword123',
+      password: process.env.SEED_USER_PASSWORD,
       phone: '+1 (555) 234-5678',
       role: 'user',
     });
@@ -502,11 +506,6 @@ export const seedData = async () => {
     });
 
     console.log('[Seed] Database seeding completed successfully!');
-    console.log('--------------------------------------------------');
-    console.log('Default Credentials:');
-    console.log('Admin:   admin@tripsphere.travel / adminpassword123');
-    console.log('User:    traveler@tripsphere.travel / travelerpassword123');
-    console.log('--------------------------------------------------');
     process.exit(0);
   } catch (error) {
     console.error('[Seed] Error seeding database:', error);
